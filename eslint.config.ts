@@ -17,7 +17,7 @@ const LAYERS = ['app', 'pages', 'widgets', 'features', 'entities', 'shared'] as 
 const layersBelow = (layer: (typeof LAYERS)[number]) => LAYERS.slice(LAYERS.indexOf(layer) + 1);
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'src/shared/api/schema.d.ts']),
   {
     files: ['**/*.{ts,tsx}'],
 

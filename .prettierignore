@@ -2,3 +2,4 @@ node_modules
 dist
 build
 coverage
+src/shared/api/schema.d.ts
