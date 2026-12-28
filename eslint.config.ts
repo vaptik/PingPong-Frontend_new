@@ -1,6 +1,4 @@
 // For more info, see https://github.com/storybookjs/eslint-plugin-storybook#configuration-flat-config-format
-import storybook from 'eslint-plugin-storybook';
-
 import js from '@eslint/js';
 import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';
@@ -13,11 +11,8 @@ import unusedImports from 'eslint-plugin-unused-imports';
 import prettierConfig from 'eslint-config-prettier';
 import boundaries from 'eslint-plugin-boundaries';
 
-const LAYERS = ['app', 'pages', 'widgets', 'features', 'entities', 'shared'] as const;
-const layersBelow = (layer: (typeof LAYERS)[number]) => LAYERS.slice(LAYERS.indexOf(layer) + 1);
-
 export default defineConfig([
-  globalIgnores(['dist', 'src/shared/api/schema.d.ts']),
+  globalIgnores(['dist']),
   {
     files: ['**/*.{ts,tsx}'],
 
@@ -39,20 +34,40 @@ export default defineConfig([
         version: 'detect',
       },
 
-      'import/resolver': {
-        typescript: { project: './tsconfig.app.json' },
-      },
+      'boundaries/elements': [
+        {
+          type: 'shared',
+          pattern: 'src/shared/*',
+        },
 
-      'boundaries/elements': LAYERS.map((type) => ({
-        type,
-        pattern: `src/${type}/*`,
-        capture: ['slice'],
-      })),
+        {
+          type: 'entities',
+          pattern: 'src/entities/*',
+        },
+
+        {
+          type: 'features',
+          pattern: 'src/features/*',
+        },
+
+        {
+          type: 'widgets',
+          pattern: 'src/widgets/*',
+        },
+
+        {
+          type: 'pages',
+          pattern: 'src/pages/*',
+        },
+
+        {
+          type: 'app',
+          pattern: 'src/app/*',
+        },
+      ],
     },
 
     rules: {
-      'react/prop-types': 'off',
-
       'react/react-in-jsx-scope': 'off',
 
       'import/no-cycle': 'error',
@@ -72,33 +87,35 @@ export default defineConfig([
         },
       ],
 
-      'boundaries/dependencies': [
+      'boundaries/element-types': [
         'error',
         {
           default: 'disallow',
-          policies: [
-            ...LAYERS.map((layer) => ({
-              from: { element: { type: layer } },
-              allow: { to: { element: { types: { anyOf: layersBelow(layer) } } } },
-            })),
 
+          rules: [
             {
-              from: { element: { type: 'shared' } },
-              allow: { to: { element: { type: 'shared' } } },
+              from: 'shared',
+              disallow: ['entities', 'features', 'widgets', 'pages', 'app'],
             },
 
             {
-              from: {
-                element: { types: { anyOf: ['app', 'pages', 'widgets', 'features', 'entities'] } },
-              },
-              allow: {
-                to: {
-                  element: {
-                    type: '{{ from.element.types.[0] }}',
-                    captured: { slice: '{{ from.element.captured.slice }}' },
-                  },
-                },
-              },
+              from: 'entities',
+              disallow: ['features', 'widgets', 'pages', 'app'],
+            },
+
+            {
+              from: 'features',
+              disallow: ['widgets', 'pages', 'app'],
+            },
+
+            {
+              from: 'widgets',
+              disallow: ['pages', 'app'],
+            },
+
+            {
+              from: 'pages',
+              disallow: ['app'],
             },
           ],
         },
@@ -111,5 +128,4 @@ export default defineConfig([
       boundaries,
     },
   },
-  ...storybook.configs['flat/recommended'],
 ]);
